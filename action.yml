@@ -42,6 +42,10 @@ inputs:
     description: 'Python version to install (default: "3.14"). Set to empty string to skip Python installation if already set up.'
     required: false
     default: '3.14'
+outputs:
+  results:
+    description: "JSON object of all exported variables"
+    value: ${{ steps.export-yaml.outputs.results }}
 runs:
   using: 'composite'
   steps:

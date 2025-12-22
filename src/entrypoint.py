@@ -1,6 +1,8 @@
 """Entrypoint for the GitHub Action to export YAML settings to environment variables."""
 
 import argparse
+import json
+import os
 import sys
 from typing import List, Optional
 
@@ -117,7 +119,25 @@ def main() -> None:
     try:
         args = parse_args()
         config = args_to_config(args)
-        process_and_export(config)
+        transformed_settings = process_and_export(config)
+
+        # Write results as JSON to GITHUB_OUTPUT if GITHUB_OUTPUT is in output_dests
+        if config.output_dests and "GITHUB_OUTPUT" in config.output_dests:
+            github_output = os.getenv("GITHUB_OUTPUT")
+            if github_output:
+                # Convert all values to strings for JSON serialization
+                # (JSON requires string keys and values)
+                results_dict = {k: str(v) for k, v in transformed_settings.items()}
+                results_json = json.dumps(results_dict)
+                # Write to GITHUB_OUTPUT using delimiter format for multiline safety
+                import secrets
+
+                delimiter = secrets.token_hex(16)
+                with open(github_output, "a", encoding="utf-8") as output_file:
+                    output_file.write(f"results<<{delimiter}\n")
+                    output_file.write(results_json)
+                    output_file.write(f"\n{delimiter}\n")
+                    output_file.flush()
     except (FileNotFoundError, ValueError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
