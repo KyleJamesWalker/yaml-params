@@ -41,14 +41,13 @@ def export_env(
             "Keys cannot contain control characters."
         )
 
-    # Preserve existing environment variables
-    if preserve_existing and key in os.environ:
-        return
-
     env_value = f"{key}={value}\n"
 
     # If output_file is provided, write to it and return (for testing/backward compatibility)
+    # Note: preserve_existing still applies here for test compatibility
     if output_file is not None:
+        if preserve_existing and key in os.environ:
+            return
         output_file.write(env_value)
         return
 
@@ -56,28 +55,40 @@ def export_env(
     if output_dests:
         for dest in output_dests:
             if dest == "GITHUB_ENV":
+                # Preserve existing environment variables for GITHUB_ENV
+                if preserve_existing and key in os.environ:
+                    continue
                 github_env = os.getenv("GITHUB_ENV")
                 if github_env:
-                    with open(github_env, "a") as env_file:
+                    with open(github_env, "a", encoding="utf-8") as env_file:
                         env_file.write(env_value)
                 else:
                     # Local testing: write to stdout
                     sys.stdout.write(env_value)
             elif dest == "GITHUB_OUTPUT":
+                # Always write to GITHUB_OUTPUT (don't check preserve_existing)
+                # GITHUB_OUTPUT is for step outputs, not environment variables
                 github_output = os.getenv("GITHUB_OUTPUT")
                 if github_output:
-                    with open(github_output, "a") as output_file:
+                    # Write to GITHUB_OUTPUT file
+                    # Use append mode and ensure file is flushed
+                    with open(github_output, "a", encoding="utf-8") as output_file:
                         output_file.write(env_value)
+                        output_file.flush()  # Ensure immediate write
                 else:
                     # Local testing: write to stdout
                     sys.stdout.write(env_value)
+                    sys.stdout.flush()
         return
 
     # Backward compatibility: if no output_dests specified, use GITHUB_ENV or stdout
+    # Preserve existing environment variables (backward compatibility behavior)
+    if preserve_existing and key in os.environ:
+        return
     github_env = os.getenv("GITHUB_ENV")
     if github_env:
         # In GitHub Actions: write to the GITHUB_ENV file
-        with open(github_env, "a") as env_file:
+        with open(github_env, "a", encoding="utf-8") as env_file:
             env_file.write(env_value)
     else:
         # Local testing: write to stdout

@@ -105,6 +105,10 @@ jobs:
           echo "- \`api_key\` (from step output): \`${{ steps.yaml-params.outputs.api_key }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- \`database_port\` (from step output): \`${{ steps.yaml-params.outputs.database_port }}\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Steps that access these outputs:**" >> $GITHUB_STEP_SUMMARY
+          echo "- \`Display exported variables\` (current step) - reads outputs for display in summary" >> $GITHUB_STEP_SUMMARY
+          echo "- \`Use exported variables from GITHUB_OUTPUT\` - reads outputs using \`\${{ steps.yaml-params.outputs.* }}\` syntax" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
           echo "---" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "✅ All variables have been successfully merged and exported to both GITHUB_ENV and GITHUB_OUTPUT!" >> $GITHUB_STEP_SUMMARY
