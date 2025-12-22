@@ -1,0 +1,94 @@
+"""Tests for environment variable export functionality."""
+
+from io import StringIO
+
+from yaml_params.export import export_env
+
+
+class TestExportEnv:
+    """Test cases for export_env function."""
+
+    def test_export_env_to_file(self):
+        """Test exporting to a file-like object."""
+        output = StringIO()
+        export_env("TEST_KEY", "test_value", output_file=output)
+        assert output.getvalue() == "TEST_KEY=test_value\n"
+
+    def test_export_env_preserve_existing(self, monkeypatch):
+        """Test that existing environment variables are preserved."""
+        monkeypatch.setenv("EXISTING_KEY", "existing_value")
+        output = StringIO()
+        export_env(
+            "EXISTING_KEY", "new_value", output_file=output, preserve_existing=True
+        )
+        assert output.getvalue() == ""  # Should not write
+
+    def test_export_env_overwrite_existing(self, monkeypatch):
+        """Test that existing environment variables can be overwritten."""
+        monkeypatch.setenv("EXISTING_KEY", "existing_value")
+        output = StringIO()
+        export_env(
+            "EXISTING_KEY", "new_value", output_file=output, preserve_existing=False
+        )
+        assert output.getvalue() == "EXISTING_KEY=new_value\n"
+
+    def test_export_env_github_env(self, mock_github_env):
+        """Test exporting to GITHUB_ENV file."""
+        export_env("GITHUB_KEY", "github_value")
+        content = mock_github_env.read_text()
+        assert "GITHUB_KEY=github_value\n" in content
+
+    def test_export_env_stdout(self, clean_env, capsys):
+        """Test exporting to stdout when GITHUB_ENV is not set."""
+        export_env("STDOUT_KEY", "stdout_value")
+        captured = capsys.readouterr()
+        assert captured.out == "STDOUT_KEY=stdout_value\n"
+
+    def test_export_env_multiple_values(self):
+        """Test exporting multiple values."""
+        output = StringIO()
+        export_env("KEY1", "value1", output_file=output)
+        export_env("KEY2", "value2", output_file=output)
+        export_env("KEY3", "value3", output_file=output)
+        content = output.getvalue()
+        assert "KEY1=value1\n" in content
+        assert "KEY2=value2\n" in content
+        assert "KEY3=value3\n" in content
+
+    def test_export_env_special_characters(self):
+        """Test exporting values with special characters."""
+        output = StringIO()
+        export_env("KEY", "value with spaces", output_file=output)
+        assert output.getvalue() == "KEY=value with spaces\n"
+
+    def test_export_env_numeric_value(self):
+        """Test exporting numeric values."""
+        output = StringIO()
+        export_env("NUMBER", 42, output_file=output)
+        assert output.getvalue() == "NUMBER=42\n"
+
+    def test_export_env_boolean_value(self):
+        """Test exporting boolean values."""
+        output = StringIO()
+        export_env("BOOL_TRUE", True, output_file=output)
+        export_env("BOOL_FALSE", False, output_file=output)
+        content = output.getvalue()
+        assert "BOOL_TRUE=True\n" in content
+        assert "BOOL_FALSE=False\n" in content
+
+    def test_export_env_none_value(self):
+        """Test exporting None values."""
+        output = StringIO()
+        export_env("NONE_KEY", None, output_file=output)
+        assert output.getvalue() == "NONE_KEY=None\n"
+
+    def test_export_env_append_to_github_env(self, mock_github_env):
+        """Test that multiple exports append to GITHUB_ENV file."""
+        export_env("KEY1", "value1")
+        export_env("KEY2", "value2")
+        export_env("KEY3", "value3")
+        content = mock_github_env.read_text()
+        lines = content.strip().split("\n")
+        assert "KEY1=value1" in lines
+        assert "KEY2=value2" in lines
+        assert "KEY3=value3" in lines
