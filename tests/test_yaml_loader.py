@@ -49,6 +49,20 @@ class TestLoadYamlSource:
         result = load_yaml_source("null")
         assert dict(result) == {}
 
+    def test_load_yaml_source_with_path_separators(self):
+        """Test loading YAML content that contains path separators (e.g., /api/v1)."""
+        yaml_content = """
+api:
+  endpoint: /api/v1
+  timeout: 30
+database:
+  host: localhost
+"""
+        result = load_yaml_source(yaml_content)
+        assert dict(result)["api"]["endpoint"] == "/api/v1"
+        assert dict(result)["api"]["timeout"] == 30
+        assert dict(result)["database"]["host"] == "localhost"
+
 
 class TestLoadSettings:
     """Test cases for load_settings function."""

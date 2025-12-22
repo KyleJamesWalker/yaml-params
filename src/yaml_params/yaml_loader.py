@@ -28,27 +28,50 @@ def load_yaml_source(source: Optional[str]) -> YAMLDict:
     if source is None:
         return YAMLDict()
 
-    # Check if it's a file path
+    # Check if it's a file path that exists
     if os.path.exists(source):
         return yamlsettings.load(source)
 
-    # Check if it looks like a file path (contains path separators or ends with .yaml/.yml)
-    if os.sep in source or source.endswith((".yaml", ".yml")):
-        raise FileNotFoundError(
-            f"YAML file not found: '{source}'. "
-            "Please provide a valid file path, YAML content string, or 'None' to skip."
-        )
+    # Determine if it looks like a file path
+    is_single_line = "\n" not in source.strip()
+    looks_like_file = source.endswith((".yaml", ".yml")) or (
+        is_single_line and os.sep in source and ":" not in source
+    )
 
-    # Otherwise, treat as YAML content string
+    # Try to parse as YAML content first
+    # This handles cases where YAML content contains path separators (e.g., "/api/v1")
     try:
-        parsed = yaml.safe_load(source) or {}
-        # Convert regular dict to YAMLDict for compatibility with yamlsettings
-        return YAMLDict(parsed)
-    except yaml.YAMLError as e:
+        parsed = yaml.safe_load(source)
+        # If parsing returns a dict, treat as YAML content (even if it looks like a file path)
+        if isinstance(parsed, dict):
+            return YAMLDict(parsed)
+        # If parsing returns a list, convert to dict
+        if isinstance(parsed, list):
+            return YAMLDict({})
+        # If parsing returns None or empty, return empty dict
+        if parsed is None:
+            return YAMLDict({})
+        # If it's a simple value (string, number, bool) and looks like a file path, treat as file path
+        if looks_like_file:
+            raise FileNotFoundError(
+                f"YAML file not found: '{source}'. "
+                "Please provide a valid file path, YAML content string, or 'None' to skip."
+            )
+        # Otherwise, wrap simple values in a dict
+        return YAMLDict({"value": parsed})
+    except yaml.YAMLError:
+        # Parsing failed - if it looks like a file path, raise FileNotFoundError
+        if looks_like_file:
+            raise FileNotFoundError(
+                f"YAML file not found: '{source}'. "
+                "Please provide a valid file path, YAML content string, or 'None' to skip."
+            )
+
+        # If it doesn't look like a file path, re-raise the YAML error
         raise ValueError(
-            f"Invalid YAML content: {e}. "
+            "Invalid YAML content. "
             "Please provide valid YAML content, a file path, or 'None' to skip."
-        ) from e
+        )
 
 
 def load_settings(defaults: Optional[str], settings: Optional[str]) -> YAMLDict:
