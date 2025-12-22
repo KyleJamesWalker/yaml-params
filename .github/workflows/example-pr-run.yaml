@@ -16,10 +16,12 @@ jobs:
       - name: Set existing environment variable
         run: echo "database_host=existing_host" >> $GITHUB_ENV
 
-      - name: Export YAML to environment variables
+      - name: Export YAML to environment variables and step outputs
         id: yaml-params
         uses: ./
         with:
+          # Export to both GITHUB_ENV (environment variables) and GITHUB_OUTPUT (step outputs)
+          output_dests: GITHUB_ENV,GITHUB_OUTPUT
           # Validate that the required keys exist in the environment or final value database_* keys
           required_keys: database
           # Example defaults YAML
@@ -58,12 +60,17 @@ jobs:
 
       - name: Display exported variables
         run: |
-          echo "## 📋 Exported Environment Variables (Merged from Defaults + Settings)" >> $GITHUB_STEP_SUMMARY
+          echo "## 📋 Exported Variables (Merged from Defaults + Settings)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "This example demonstrates:" >> $GITHUB_STEP_SUMMARY
           echo "- **Merge behavior**: Settings override defaults and new keys are added" >> $GITHUB_STEP_SUMMARY
           echo "- **Environment preservation**: Existing environment variables are preserved (not overwritten)" >> $GITHUB_STEP_SUMMARY
           echo "- **Required keys validation**: Validates that required keys exist (e.g., \`database\` prefix)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Multiple output destinations**: Variables exported to both \`GITHUB_ENV\` and \`GITHUB_OUTPUT\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 📤 Output Destinations" >> $GITHUB_STEP_SUMMARY
+          echo "- **GITHUB_ENV**: Available as environment variables in subsequent steps" >> $GITHUB_STEP_SUMMARY
+          echo "- **GITHUB_OUTPUT**: Available as step outputs via \`\${{ steps.yaml-params.outputs.key }}\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Application Configuration" >> $GITHUB_STEP_SUMMARY
           echo "- \`app_name\`: \`$app_name\` (from defaults)" >> $GITHUB_STEP_SUMMARY
@@ -92,11 +99,19 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "---" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "✅ All variables have been successfully merged and exported!" >> $GITHUB_STEP_SUMMARY
+          echo "### 🔍 Reading from Step Outputs (GITHUB_OUTPUT)" >> $GITHUB_STEP_SUMMARY
+          echo "The following values are read from step outputs:" >> $GITHUB_STEP_SUMMARY
+          echo "- \`app_version\` (from step output): \`${{ steps.yaml-params.outputs.app_version }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- \`api_key\` (from step output): \`${{ steps.yaml-params.outputs.api_key }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- \`database_port\` (from step output): \`${{ steps.yaml-params.outputs.database_port }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "---" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✅ All variables have been successfully merged and exported to both GITHUB_ENV and GITHUB_OUTPUT!" >> $GITHUB_STEP_SUMMARY
 
-      - name: Use exported variables
+      - name: Use exported variables from GITHUB_ENV
         run: |
-          echo "🚀 Using merged variables in a script..."
+          echo "🚀 Using variables from GITHUB_ENV (environment variables)..."
           echo ""
           echo "Application: $app_name v$app_version"
           echo "Description: $app_description"
@@ -112,4 +127,21 @@ jobs:
           echo ""
           echo "Preserved variable: database_host=$database_host (set before action, preserved)"
           echo ""
-          echo "✅ Example workflow completed successfully! Merge test passed."
+          echo "✅ Successfully read variables from GITHUB_ENV!"
+
+      - name: Use exported variables from GITHUB_OUTPUT
+        run: |
+          echo "🚀 Using variables from GITHUB_OUTPUT (step outputs)..."
+          echo ""
+          echo "Reading from step outputs using \${{ steps.yaml-params.outputs.key }} syntax:"
+          echo ""
+          echo "Application version (from step output): ${{ steps.yaml-params.outputs.app_version }}"
+          echo "API key (from step output): ${{ steps.yaml-params.outputs.api_key }}"
+          echo "Database port (from step output): ${{ steps.yaml-params.outputs.database_port }}"
+          echo "Database timeout (from step output): ${{ steps.yaml-params.outputs.database_timeout }}"
+          echo ""
+          echo "✅ Successfully read variables from GITHUB_OUTPUT!"
+          echo ""
+          echo "---"
+          echo ""
+          echo "✅ Example workflow completed successfully! Both GITHUB_ENV and GITHUB_OUTPUT are working."

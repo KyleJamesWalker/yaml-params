@@ -92,3 +92,27 @@ class TestExportEnv:
         assert "KEY1=value1" in lines
         assert "KEY2=value2" in lines
         assert "KEY3=value3" in lines
+
+    def test_export_env_github_output(self, mock_github_output):
+        """Test exporting to GITHUB_OUTPUT file."""
+        export_env("OUTPUT_KEY", "output_value", output_dests=["GITHUB_OUTPUT"])
+        content = mock_github_output.read_text()
+        assert "OUTPUT_KEY=output_value\n" in content
+
+    def test_export_env_both_destinations(self, mock_github_env, mock_github_output):
+        """Test exporting to both GITHUB_ENV and GITHUB_OUTPUT."""
+        export_env(
+            "SHARED_KEY",
+            "shared_value",
+            output_dests=["GITHUB_ENV", "GITHUB_OUTPUT"],
+        )
+        env_content = mock_github_env.read_text()
+        output_content = mock_github_output.read_text()
+        assert "SHARED_KEY=shared_value\n" in env_content
+        assert "SHARED_KEY=shared_value\n" in output_content
+
+    def test_export_env_output_dests_stdout(self, clean_env, capsys):
+        """Test exporting to stdout when output_dests specified but env vars not set."""
+        export_env("STDOUT_KEY", "stdout_value", output_dests=["GITHUB_ENV"])
+        captured = capsys.readouterr()
+        assert captured.out == "STDOUT_KEY=stdout_value\n"

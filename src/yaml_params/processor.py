@@ -60,4 +60,9 @@ def process_and_export(config: Config, output_file: Optional[TextIO] = None) -> 
 
     # Export to environment
     for key, value in transformed_settings.items():
-        export_env(key, value, output_file=output_file)
+        export_env(
+            key,
+            value,
+            output_file=output_file,
+            output_dests=config.output_dests if output_file is None else None,
+        )

@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
-Export variables from YAML files or inline YAML content to GitHub Actions environment variables (`GITHUB_ENV`).
+Export variables from YAML files or inline YAML content to GitHub Actions environment variables (`GITHUB_ENV`) or step outputs (`GITHUB_OUTPUT`).
 
 This action allows you to:
 - Load YAML from files or inline strings
@@ -78,6 +78,8 @@ Results in:
 | `suffix` | Suffix to add to all keys | No | `` (empty) |
 | `uppercase` | Convert all keys to uppercase | No | `false` |
 | `lowercase` | Convert all keys to lowercase | No | `false` |
+| `required_keys` | Comma-separated list of keys that must exist in environment or settings (after transformation). Keys should be specified in their final form. | No | `` (empty) |
+| `output_dests` | Comma-separated list of output destinations. Options: `GITHUB_ENV` (environment variables), `GITHUB_OUTPUT` (step outputs) | No | `GITHUB_ENV` |
 
 **Note**: At least one of `defaults` or `settings` must be provided.
 
@@ -261,6 +263,43 @@ Results in:
   run: |
     echo "Database host: $CONFIG_DATABASE_HOST"
     echo "API key: $CONFIG_API_KEY"
+```
+
+### Output Destinations
+
+By default, variables are exported to `GITHUB_ENV` (environment variables). You can also export to `GITHUB_OUTPUT` (step outputs) or both:
+
+```yaml
+- name: Export to step outputs
+  id: config
+  uses: ./
+  with:
+    settings: |
+      version: 1.0.0
+      api_key: secret123
+    output_dests: GITHUB_OUTPUT
+
+- name: Use step outputs
+  run: |
+    echo "Version: ${{ steps.config.outputs.version }}"
+    echo "API Key: ${{ steps.config.outputs.api_key }}"
+```
+
+```yaml
+- name: Export to both destinations
+  id: config
+  uses: ./
+  with:
+    settings: |
+      version: 1.0.0
+      api_key: secret123
+    output_dests: GITHUB_ENV,GITHUB_OUTPUT
+
+- name: Use as environment variable
+  run: echo "Version: $version"
+
+- name: Use as step output
+  run: echo "Version: ${{ steps.config.outputs.version }}"
 ```
 
 ## Local Testing

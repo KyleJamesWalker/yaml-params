@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Add output destinations support
 - Fix Codecov Setup
 - Bump actions/checkout from 4 to 6
 - Bump actions/setup-python from 5 to 6

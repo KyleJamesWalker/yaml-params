@@ -22,6 +22,7 @@ class TestParseArgs:
             assert args.uppercase is False
             assert args.lowercase is False
             assert args.required_keys is None
+            assert args.output_dests is None
 
     def test_parse_args_all_options(self):
         """Test parsing arguments with all options."""
@@ -98,6 +99,33 @@ class TestArgsToConfig:
             args = parse_args()
             config = args_to_config(args)
             assert config.required_keys == ["KEY1", "KEY2", "KEY3"]
+
+    def test_args_to_config_output_dests(self):
+        """Test converting args with output destinations."""
+        with patch(
+            "sys.argv",
+            ["entrypoint.py", "--output-dests", "GITHUB_ENV, GITHUB_OUTPUT"],
+        ):
+            args = parse_args()
+            config = args_to_config(args)
+            assert config.output_dests == ["GITHUB_ENV", "GITHUB_OUTPUT"]
+
+    def test_args_to_config_output_dests_default(self):
+        """Test that output_dests defaults to None (which becomes GITHUB_ENV in Config)."""
+        with patch("sys.argv", ["entrypoint.py", "--defaults", "test.yaml"]):
+            args = parse_args()
+            config = args_to_config(args)
+            assert config.output_dests == ["GITHUB_ENV"]
+
+    def test_args_to_config_output_dests_with_spaces(self):
+        """Test converting args with output destinations containing spaces."""
+        with patch(
+            "sys.argv",
+            ["entrypoint.py", "--output-dests", " GITHUB_ENV , GITHUB_OUTPUT "],
+        ):
+            args = parse_args()
+            config = args_to_config(args)
+            assert config.output_dests == ["GITHUB_ENV", "GITHUB_OUTPUT"]
 
 
 class TestMain:

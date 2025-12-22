@@ -16,6 +16,7 @@ class Config:
         uppercase: bool = False,
         lowercase: bool = False,
         required_keys: Optional[List[str]] = None,
+        output_dests: Optional[List[str]] = None,
     ):
         """Initialize configuration.
 
@@ -29,6 +30,8 @@ class Config:
             lowercase: Convert keys to lowercase
             required_keys: List of keys that must exist in environment or settings
                 (after transformation). Keys should be specified in their final form.
+            output_dests: List of output destinations. Options: GITHUB_ENV, GITHUB_OUTPUT.
+                Defaults to ['GITHUB_ENV'] if None.
         """
         self.defaults = defaults
         self.settings = settings
@@ -38,6 +41,7 @@ class Config:
         self.uppercase = uppercase
         self.lowercase = lowercase
         self.required_keys = required_keys or []
+        self.output_dests = output_dests or ["GITHUB_ENV"]
 
     def validate(self) -> None:
         """Validate configuration.
@@ -60,4 +64,13 @@ class Config:
         if len(self.separator) > 1:
             raise ValueError(
                 f"Separator must be a single character, got: '{self.separator}'"
+            )
+
+        # Validate output destinations
+        valid_dests = {"GITHUB_ENV", "GITHUB_OUTPUT"}
+        invalid_dests = set(self.output_dests) - valid_dests
+        if invalid_dests:
+            raise ValueError(
+                f"Invalid output destinations: {sorted(invalid_dests)}. "
+                f"Valid options are: {sorted(valid_dests)}"
             )

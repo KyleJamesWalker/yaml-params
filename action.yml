@@ -1,5 +1,5 @@
 name: 'YAML Params'
-description: 'Export variables from YAML files or inline YAML content to GitHub Actions environment variables'
+description: 'Export variables from YAML files or inline YAML content to GitHub Actions environment variables or step outputs'
 author: 'Kyle James Walker'
 branding:
   icon: 'file-code'
@@ -34,6 +34,10 @@ inputs:
   required_keys:
     description: 'Comma-separated list of keys that must exist in environment or settings (after transformation). Keys should be specified in their final form.'
     required: false
+  output_dests:
+    description: 'Comma-separated list of output destinations. Options: GITHUB_ENV (environment variables), GITHUB_OUTPUT (step outputs). Default: GITHUB_ENV'
+    required: false
+    default: 'GITHUB_ENV'
   python_version:
     description: 'Python version to install (default: "3.14"). Set to empty string to skip Python installation if already set up.'
     required: false
@@ -80,6 +84,9 @@ runs:
         fi
         if [ -n "${{ inputs.required_keys }}" ]; then
           ARGS+=("--required-keys" "${{ inputs.required_keys }}")
+        fi
+        if [ -n "${{ inputs.output_dests }}" ]; then
+          ARGS+=("--output-dests" "${{ inputs.output_dests }}")
         fi
         python src/entrypoint.py "${ARGS[@]}" || {
           echo "::error::Failed to export YAML to environment variables"

@@ -64,6 +64,13 @@ def parse_args() -> argparse.Namespace:
         help="Comma-separated list of keys that must exist in environment or settings "
         "(after transformation). Keys should be specified in their final form.",
     )
+    parser.add_argument(
+        "--output-dests",
+        type=str,
+        default=None,
+        help="Comma-separated list of output destinations. Options: GITHUB_ENV, GITHUB_OUTPUT. "
+        "Default: GITHUB_ENV",
+    )
     return parser.parse_args()
 
 
@@ -83,6 +90,15 @@ def args_to_config(args: argparse.Namespace) -> Config:
             key.strip() for key in args.required_keys.split(",") if key.strip()
         ]
 
+    # Parse comma-separated output destinations
+    output_dests: Optional[List[str]] = None
+    if args.output_dests:
+        output_dests = [
+            dest.strip().upper()
+            for dest in args.output_dests.split(",")
+            if dest.strip()
+        ]
+
     return Config(
         defaults=args.defaults,
         settings=args.settings,
@@ -92,6 +108,7 @@ def args_to_config(args: argparse.Namespace) -> Config:
         uppercase=args.uppercase,
         lowercase=args.lowercase,
         required_keys=required_keys,
+        output_dests=output_dests,
     )
 
 
