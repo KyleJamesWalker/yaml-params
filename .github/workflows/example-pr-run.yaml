@@ -70,7 +70,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 📤 Output Destinations" >> $GITHUB_STEP_SUMMARY
           echo "- **GITHUB_ENV**: Available as environment variables in subsequent steps" >> $GITHUB_STEP_SUMMARY
-          echo "- **GITHUB_OUTPUT**: Available as step outputs via "'`'"\${{ steps.yaml-params.outputs.key }}"'`'" >> $GITHUB_STEP_SUMMARY
+          echo "- **GITHUB_OUTPUT**: Available as step outputs in subsequent steps" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Application Configuration" >> $GITHUB_STEP_SUMMARY
           echo "- \`app_name\`: \`$app_name\` (from defaults)" >> $GITHUB_STEP_SUMMARY
