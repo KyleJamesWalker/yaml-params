@@ -4,8 +4,6 @@ name: Test Action
 on:
   pull_request:
     types: [edited, opened, synchronize, reopened]
-  push:
-    branches: [main]
 
 jobs:
   test:
@@ -23,10 +21,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install test dependencies
+      - name: Install development dependencies
         run: |
           python -m pip install --upgrade pip --no-cache-dir
-          pip install --no-cache-dir pytest pytest-cov pre-commit
+          pip install --no-cache-dir -r requirements-dev.txt
 
       - name: Install action dependencies
         run: |
@@ -35,10 +33,14 @@ jobs:
       - name: Run tests with pytest
         run: pytest --cov=src/yaml_params --cov-report=term-missing --cov-report=xml
 
+      # Only report on latest Python version
       - name: Upload coverage to Codecov
+        if: matrix.python-version == '3.14'
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
+      # Only run pre-commit on latest Python version
       - name: Run pre-commit
+        if: matrix.python-version == '3.14'
         run: pre-commit run --show-diff-on-failure --color=always --all-files
