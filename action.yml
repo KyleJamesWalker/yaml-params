@@ -1,0 +1,88 @@
+name: 'YAML Params'
+description: 'Export variables from YAML files or inline YAML content to GitHub Actions environment variables'
+author: 'Kyle James Walker'
+branding:
+  icon: 'file-code'
+  color: 'blue'
+inputs:
+  defaults:
+    description: 'Path to defaults YAML file, YAML content string, or None to skip'
+    required: false
+  settings:
+    description: 'Path to settings YAML file, YAML content string, or None to skip'
+    required: false
+  separator:
+    description: 'Separator to use between nested keys (default: "_")'
+    required: false
+    default: '_'
+  prefix:
+    description: 'Prefix to add to all keys (default: empty)'
+    required: false
+    default: ''
+  suffix:
+    description: 'Suffix to add to all keys (default: empty)'
+    required: false
+    default: ''
+  uppercase:
+    description: 'Convert all keys to uppercase'
+    required: false
+    default: 'false'
+  lowercase:
+    description: 'Convert all keys to lowercase'
+    required: false
+    default: 'false'
+  required_keys:
+    description: 'Comma-separated list of keys that must exist in environment or settings (after transformation). Keys should be specified in their final form.'
+    required: false
+  python_version:
+    description: 'Python version to install (default: "3.14"). Set to empty string to skip Python installation if already set up.'
+    required: false
+    default: '3.14'
+runs:
+  using: 'composite'
+  steps:
+    - name: Install Python
+      if: inputs.python_version != ''
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python_version }}
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip --no-cache-dir
+        pip install --no-cache-dir -r requirements.txt
+      shell: bash
+
+    - name: Export YAML to environment variables
+      run: |
+        set -euo pipefail
+        ARGS=()
+        if [ -n "${{ inputs.defaults }}" ]; then
+          ARGS+=("--defaults" "${{ inputs.defaults }}")
+        fi
+        if [ -n "${{ inputs.settings }}" ]; then
+          ARGS+=("--settings" "${{ inputs.settings }}")
+        fi
+        if [ -n "${{ inputs.separator }}" ]; then
+          ARGS+=("--separator" "${{ inputs.separator }}")
+        fi
+        if [ -n "${{ inputs.prefix }}" ]; then
+          ARGS+=("--prefix" "${{ inputs.prefix }}")
+        fi
+        if [ -n "${{ inputs.suffix }}" ]; then
+          ARGS+=("--suffix" "${{ inputs.suffix }}")
+        fi
+        if [ "${{ inputs.uppercase }}" = "true" ]; then
+          ARGS+=("--uppercase")
+        fi
+        if [ "${{ inputs.lowercase }}" = "true" ]; then
+          ARGS+=("--lowercase")
+        fi
+        if [ -n "${{ inputs.required_keys }}" ]; then
+          ARGS+=("--required-keys" "${{ inputs.required_keys }}")
+        fi
+        python src/entrypoint.py "${ARGS[@]}" || {
+          echo "::error::Failed to export YAML to environment variables"
+          exit 1
+        }
+      shell: bash

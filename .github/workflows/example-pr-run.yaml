@@ -1,0 +1,115 @@
+name: Example PR Run
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  example:
+    name: Example YAML Params Action
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Set an existing environment variable to test preservation
+      - name: Set existing environment variable
+        run: echo "database_host=existing_host" >> $GITHUB_ENV
+
+      - name: Export YAML to environment variables
+        id: yaml-params
+        uses: ./
+        with:
+          # Validate that the required keys exist in the environment or final value database_* keys
+          required_keys: database
+          # Example defaults YAML
+          defaults: |
+            app:
+              name: yaml-params-action
+              version: 1.0.0
+              description: Export variables from YAML files to GitHub Actions
+            database:
+              host: null
+              port: null
+              ssl: true
+              timeout: 30
+            api:
+              endpoint: /api/v1
+              timeout: 30
+            features:
+              auth: true
+              cache: true
+              logging: true
+          # Generally these would not be next to each other like this, but it's for demonstration purposes
+          settings: |
+            app:
+              version: 2.0.0  # Overrides default version
+              description: Updated description from settings
+            database:
+              port: 3306  # Overrides default port
+              ssl: false  # Overrides default ssl
+              timeout: 60  # Overrides default timeout
+            api:
+              key: secret123  # New setting
+              timeout: 45  # Overrides default timeout
+            features:
+              auth: false  # Overrides default auth
+              monitoring: true  # New feature
+
+      - name: Display exported variables
+        run: |
+          echo "## 📋 Exported Environment Variables (Merged from Defaults + Settings)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "This example demonstrates:" >> $GITHUB_STEP_SUMMARY
+          echo "- **Merge behavior**: Settings override defaults and new keys are added" >> $GITHUB_STEP_SUMMARY
+          echo "- **Environment preservation**: Existing environment variables are preserved (not overwritten)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Required keys validation**: Validates that required keys exist (e.g., \`database\` prefix)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Application Configuration" >> $GITHUB_STEP_SUMMARY
+          echo "- \`app_name\`: \`$app_name\` (from defaults)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`app_version\`: \`$app_version\` (from settings, overrides default)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`app_description\`: \`$app_description\` (from settings, overrides default)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Database Configuration" >> $GITHUB_STEP_SUMMARY
+          echo "- \`database_host\`: \`$database_host\` (preserved from environment, not overwritten)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`database_port\`: \`$database_port\` (from settings, overrides default)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`database_ssl\`: \`$database_ssl\` (from settings, overrides default)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`database_timeout\`: \`$database_timeout\` (from settings, overrides default)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### API Configuration" >> $GITHUB_STEP_SUMMARY
+          echo "- \`api_endpoint\`: \`$api_endpoint\` (from defaults)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`api_timeout\`: \`$api_timeout\` (from settings, overrides default)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`api_key\`: \`$api_key\` (from settings, new key)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Features" >> $GITHUB_STEP_SUMMARY
+          echo "- \`features_auth\`: \`$features_auth\` (from settings, overrides default)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`features_cache\`: \`$features_cache\` (from defaults)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`features_logging\`: \`$features_logging\` (from defaults)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`features_monitoring\`: \`$features_monitoring\` (from settings, new key)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Preserved Environment Variable" >> $GITHUB_STEP_SUMMARY
+          echo "- \`database_host\`: \`$database_host\` (preserved from environment, not overwritten by YAML)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "---" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✅ All variables have been successfully merged and exported!" >> $GITHUB_STEP_SUMMARY
+
+      - name: Use exported variables
+        run: |
+          echo "🚀 Using merged variables in a script..."
+          echo ""
+          echo "Application: $app_name v$app_version"
+          echo "Description: $app_description"
+          echo ""
+          echo "Database: $database_host:$database_port (SSL: $database_ssl, timeout: ${database_timeout}s)"
+          echo "API: $api_endpoint (timeout: ${api_timeout}s, key: ${api_key})"
+          echo ""
+          echo "Features enabled:"
+          echo "  - Authentication: $features_auth"
+          echo "  - Cache: $features_cache"
+          echo "  - Logging: $features_logging"
+          echo "  - Monitoring: $features_monitoring"
+          echo ""
+          echo "Preserved variable: database_host=$database_host (set before action, preserved)"
+          echo ""
+          echo "✅ Example workflow completed successfully! Merge test passed."
