@@ -83,6 +83,31 @@ Results in:
 
 **Note**: At least one of `defaults` or `settings` must be provided.
 
+## Outputs
+
+| Output | Description |
+|--------|-------------|
+| `results` | JSON object containing all exported variables. Available when `GITHUB_OUTPUT` is included in `output_dests`. Access individual values using `fromJSON(steps.<step-id>.outputs.results).<key>`. Keys match the environment variable names (e.g., `app_version`, `database_port`). |
+
+**Example**:
+```yaml
+- name: Export YAML
+  id: yaml-config
+  uses: ./
+  with:
+    settings: |
+      app:
+        version: 2.0.0
+      database:
+        port: 3306
+    output_dests: GITHUB_OUTPUT
+
+- name: Use outputs
+  run: |
+    echo "App version: ${{ fromJSON(steps.yaml-config.outputs.results).app_version }}"
+    echo "Database port: ${{ fromJSON(steps.yaml-config.outputs.results).database_port }}"
+```
+
 ## Defaults and Settings Pattern
 
 The action supports both `defaults` and `settings` inputs to enable a powerful pattern for embedding this action within other composite actions:
@@ -281,9 +306,11 @@ By default, variables are exported to `GITHUB_ENV` (environment variables). You 
 
 - name: Use step outputs
   run: |
-    echo "Version: ${{ steps.config.outputs.version }}"
-    echo "API Key: ${{ steps.config.outputs.api_key }}"
+    echo "Version: ${{ fromJSON(steps.config.outputs.results).version }}"
+    echo "API Key: ${{ fromJSON(steps.config.outputs.results).api_key }}"
 ```
+
+**Note**: When exporting to `GITHUB_OUTPUT`, all variables are available as a JSON object in the `results` output. Use `fromJSON(steps.<step-id>.outputs.results).<key>` to access individual values. The keys match the environment variable names (e.g., `app_version`, `database_port`).
 
 ```yaml
 - name: Export to both destinations
@@ -299,7 +326,7 @@ By default, variables are exported to `GITHUB_ENV` (environment variables). You 
   run: echo "Version: $version"
 
 - name: Use as step output
-  run: echo "Version: ${{ steps.config.outputs.version }}"
+  run: echo "Version: ${{ fromJSON(steps.config.outputs.results).version }}"
 ```
 
 ## Local Testing

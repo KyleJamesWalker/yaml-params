@@ -10,8 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Add `output_dests` input parameter to support exporting to multiple destinations
   - Export to `GITHUB_ENV` (environment variables) - default behavior
-  - Export to `GITHUB_OUTPUT` (step outputs) - allows accessing values via `${{ steps.id.outputs.key }}`
+  - Export to `GITHUB_OUTPUT` (step outputs) - provides a `results` JSON output containing all exported variables
   - Export to both destinations simultaneously
+  - Access step outputs using `fromJSON(steps.<step-id>.outputs.results).<key>` syntax
   - See README for usage examples
 
 ### Changed
