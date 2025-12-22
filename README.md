@@ -326,6 +326,11 @@ python src/entrypoint.py \
   --settings settings.yaml \
   --separator '.' \
   --prefix 'APP_'
+
+# With output destinations (note: locally this writes to stdout)
+python src/entrypoint.py \
+  --settings '{version: 1.0.0, api_key: secret123}' \
+  --output-dests 'GITHUB_ENV,GITHUB_OUTPUT'
 ```
 
 ## Behavior
@@ -336,7 +341,7 @@ python src/entrypoint.py \
 
 3. **Transformation**: Keys are transformed in order: prefix → suffix → case conversion.
 
-4. **Export**: Variables are exported to `GITHUB_ENV` (in GitHub Actions) or stdout (for local testing).
+4. **Export**: Variables are exported to the specified output destinations (`GITHUB_ENV` for environment variables, `GITHUB_OUTPUT` for step outputs, or both). Defaults to `GITHUB_ENV`. When running locally (outside GitHub Actions), output is written to stdout.
 
 5. **Preservation**: Existing environment variables are never overwritten. If a key already exists, it's skipped.
 

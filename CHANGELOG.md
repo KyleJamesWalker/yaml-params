@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add `output_dests` input parameter to support exporting to multiple destinations
+  - Export to `GITHUB_ENV` (environment variables) - default behavior
+  - Export to `GITHUB_OUTPUT` (step outputs) - allows accessing values via `${{ steps.id.outputs.key }}`
+  - Export to both destinations simultaneously
+  - See README for usage examples
+
 ### Changed
-- Add output destinations support
 - Fix Codecov Setup
 - Bump actions/checkout from 4 to 6
 - Bump actions/setup-python from 5 to 6
