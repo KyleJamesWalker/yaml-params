@@ -1,0 +1,71 @@
+name: Update floating major tag
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  move-floating-tag:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout (shallow is fine; we only need the commit SHA)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Validate tag & extract major
+        id: semver
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="${GITHUB_REF_NAME}"
+          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "Tag '$TAG' does not match vMAJOR.MINOR.PATCH; exiting."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "major=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Move floating v<major> tag
+        if: ${{ steps.semver.outputs.should_run == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          MAJOR="${{ steps.semver.outputs.major }}"
+          FLOATING_TAG="v${MAJOR}"
+
+          # Configure git identity for the tag update
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Make sure we know about existing tags (not strictly required for force update,
+          # but keeps the local tag namespace in sync if it already exists).
+          git fetch --tags origin
+
+          # Check if floating tag already points to the same commit (optimization)
+          if git rev-parse "${FLOATING_TAG}" >/dev/null 2>&1; then
+            CURRENT_SHA=$(git rev-parse "${FLOATING_TAG}")
+            if [ "${CURRENT_SHA}" = "${GITHUB_SHA}" ]; then
+              echo "Floating tag ${FLOATING_TAG} already points to ${GITHUB_SHA}; skipping update."
+              exit 0
+            fi
+          fi
+
+          # Point floating tag to the current tag's commit
+          git tag -f "${FLOATING_TAG}" "${GITHUB_SHA}"
+
+          # Force-push the updated floating tag
+          if ! git push origin -f "${FLOATING_TAG}"; then
+            echo "::error::Failed to push floating tag ${FLOATING_TAG}"
+            exit 1
+          fi
+
+          echo "Updated ${FLOATING_TAG} -> ${GITHUB_SHA}"
