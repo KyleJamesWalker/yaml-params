@@ -143,6 +143,8 @@ jobs:
           echo "API key (from step output): ${{ fromJSON(steps.yaml-params.outputs.results).api_key }}"
           echo "Database port (from step output): ${{ fromJSON(steps.yaml-params.outputs.results).database_port }}"
           echo "Database timeout (from step output): ${{ fromJSON(steps.yaml-params.outputs.results).database_timeout }}"
+          echo "Full results JSON object:"
+          echo "${{ fromJSON(steps.yaml-params.outputs.results) }}"
           echo ""
           echo "✅ Successfully read variables from GITHUB_OUTPUT using fromJSON()!"
           echo ""
