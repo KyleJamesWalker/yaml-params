@@ -2,6 +2,8 @@
 
 from io import StringIO
 
+import pytest
+
 from yaml_params.export import export_env
 
 
@@ -116,3 +118,26 @@ class TestExportEnv:
         export_env("STDOUT_KEY", "stdout_value", output_dests=["GITHUB_ENV"])
         captured = capsys.readouterr()
         assert captured.out == "STDOUT_KEY=stdout_value\n"
+
+    def test_export_env_empty_key(self):
+        """Test that exporting with empty key raises ValueError."""
+        with pytest.raises(
+            ValueError, match="Environment variable key cannot be empty"
+        ):
+            export_env("", "value")
+
+    def test_export_env_invalid_control_characters(self):
+        """Test that exporting with invalid control characters in key raises ValueError."""
+        # Test with newline character
+        with pytest.raises(ValueError, match="Keys cannot contain control characters"):
+            export_env("KEY\nWITH\nNEWLINE", "value")
+
+        # Test with null byte
+        with pytest.raises(ValueError, match="Keys cannot contain control characters"):
+            export_env("KEY\x00WITH_NULL", "value")
+
+    def test_export_env_github_output_stdout(self, clean_env, capsys):
+        """Test exporting to stdout when GITHUB_OUTPUT is specified but env var not set."""
+        export_env("OUTPUT_KEY", "output_value", output_dests=["GITHUB_OUTPUT"])
+        captured = capsys.readouterr()
+        assert captured.out == "OUTPUT_KEY=output_value\n"

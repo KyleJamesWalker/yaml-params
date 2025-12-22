@@ -103,3 +103,9 @@ class TestConfig:
             defaults="test.yaml", output_dests=["GITHUB_ENV", "GITHUB_OUTPUT"]
         )
         config.validate()  # Should not raise
+
+    def test_config_validate_separator_too_long(self):
+        """Test that validation fails when separator is longer than one character."""
+        config = Config(defaults="test.yaml", separator="__")
+        with pytest.raises(ValueError, match="Separator must be a single character"):
+            config.validate()

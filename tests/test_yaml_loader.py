@@ -106,3 +106,37 @@ class TestLoadSettings:
         assert data["key1"] == "value1"
         assert data["key2"] == "value2_override"  # Settings override
         assert data["key3"] == "value3"
+
+    def test_load_yaml_source_list(self):
+        """Test loading YAML that parses to a list returns empty dict."""
+        result = load_yaml_source("- item1\n- item2\n- item3")
+        assert dict(result) == {}
+
+    def test_load_yaml_source_simple_value_not_file_path(self):
+        """Test loading YAML that parses to a simple value (not a file path) wraps it."""
+        # Simple string value that doesn't look like a file path
+        result = load_yaml_source("simple_string_value")
+        assert dict(result) == {"value": "simple_string_value"}
+
+        # Number value
+        result = load_yaml_source("42")
+        assert dict(result) == {"value": 42}
+
+        # Boolean value
+        result = load_yaml_source("true")
+        assert dict(result) == {"value": True}
+
+    def test_load_yaml_source_invalid_yaml_looks_like_file_path(self):
+        """Test loading invalid YAML that looks like a file path raises FileNotFoundError."""
+        # Invalid YAML that looks like a file path and raises YAMLError
+        # Use a string with path separator, no colon, and invalid YAML (tab character causes ScannerError)
+        with pytest.raises(FileNotFoundError, match="YAML file not found"):
+            load_yaml_source("path/to/file\t[")
+
+        # Another case: invalid YAML with file-like path ending in .yaml
+        # This needs to actually raise YAMLError - use a string that ends with .yaml
+        # but has invalid syntax. Since "path/to/file.yaml[" parses as valid string,
+        # we need something else. Let's use a string that ends with .yaml but has
+        # a tab character which causes a scanner error
+        with pytest.raises(FileNotFoundError, match="YAML file not found"):
+            load_yaml_source("some/path/file.yaml\t[")
