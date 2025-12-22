@@ -103,7 +103,7 @@ class TestArgsToConfig:
 class TestMain:
     """Test cases for main function."""
 
-    def test_main_success(self, sample_yaml_string, capsys):
+    def test_main_success(self, sample_yaml_string, clean_env, capsys):
         """Test main function with successful execution."""
         with patch(
             "sys.argv",
