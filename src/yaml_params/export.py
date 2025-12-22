@@ -68,13 +68,29 @@ def export_env(
             elif dest == "GITHUB_OUTPUT":
                 # Always write to GITHUB_OUTPUT (don't check preserve_existing)
                 # GITHUB_OUTPUT is for step outputs, not environment variables
+                # GitHub Actions requires a specific format for GITHUB_OUTPUT
                 github_output = os.getenv("GITHUB_OUTPUT")
                 if github_output:
-                    # Write to GITHUB_OUTPUT file
-                    # Use append mode and ensure file is flushed
-                    with open(github_output, "a", encoding="utf-8") as output_file:
-                        output_file.write(env_value)
-                        output_file.flush()  # Ensure immediate write
+                    # Convert value to string
+                    str_value = str(value)
+                    # Use delimiter format for multiline values
+                    if "\n" in str_value or "\r" in str_value:
+                        # Use delimiter format for multiline values
+                        import secrets
+
+                        delimiter = secrets.token_hex(16)
+                        with open(github_output, "a", encoding="utf-8") as output_file:
+                            output_file.write(f"{key}<<{delimiter}\n")
+                            output_file.write(str_value)
+                            if not str_value.endswith("\n"):
+                                output_file.write("\n")
+                            output_file.write(f"{delimiter}\n")
+                            output_file.flush()
+                    else:
+                        # Simple format for single-line values: key=value
+                        with open(github_output, "a", encoding="utf-8") as output_file:
+                            output_file.write(f"{key}={str_value}\n")
+                            output_file.flush()
                 else:
                     # Local testing: write to stdout
                     sys.stdout.write(env_value)
