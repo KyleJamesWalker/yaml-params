@@ -115,10 +115,27 @@ def mock_github_env(monkeypatch: pytest.MonkeyPatch, github_env_file: Path) -> P
 
 
 @pytest.fixture
+def github_output_file(temp_dir: Path) -> Path:
+    """Create a mock GITHUB_OUTPUT file."""
+    output_file = temp_dir / "github_output"
+    return output_file
+
+
+@pytest.fixture
+def mock_github_output(
+    monkeypatch: pytest.MonkeyPatch, github_output_file: Path
+) -> Path:
+    """Mock GITHUB_OUTPUT environment variable."""
+    monkeypatch.setenv("GITHUB_OUTPUT", str(github_output_file))
+    return github_output_file
+
+
+@pytest.fixture
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Clean environment variables for testing."""
-    # Remove GITHUB_ENV if it exists
+    # Remove GITHUB_ENV and GITHUB_OUTPUT if they exist
     monkeypatch.delenv("GITHUB_ENV", raising=False)
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
 
 
 @pytest.fixture

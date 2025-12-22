@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
-Export variables from YAML files or inline YAML content to GitHub Actions environment variables (`GITHUB_ENV`).
+Export variables from YAML files or inline YAML content to GitHub Actions environment variables (`GITHUB_ENV`) or step outputs (`GITHUB_OUTPUT`).
 
 This action allows you to:
 - Load YAML from files or inline strings
@@ -78,8 +78,35 @@ Results in:
 | `suffix` | Suffix to add to all keys | No | `` (empty) |
 | `uppercase` | Convert all keys to uppercase | No | `false` |
 | `lowercase` | Convert all keys to lowercase | No | `false` |
+| `required_keys` | Comma-separated list of keys that must exist in environment or settings (after transformation). Keys should be specified in their final form. | No | `` (empty) |
+| `output_dests` | Comma-separated list of output destinations. Options: `GITHUB_ENV` (environment variables), `GITHUB_OUTPUT` (step outputs) | No | `GITHUB_ENV` |
 
 **Note**: At least one of `defaults` or `settings` must be provided.
+
+## Outputs
+
+| Output | Description |
+|--------|-------------|
+| `results` | JSON object containing all exported variables. Available when `GITHUB_OUTPUT` is included in `output_dests`. Access individual values using `fromJSON(steps.<step-id>.outputs.results).<key>`. Keys match the environment variable names (e.g., `app_version`, `database_port`). |
+
+**Example**:
+```yaml
+- name: Export YAML
+  id: yaml-config
+  uses: ./
+  with:
+    settings: |
+      app:
+        version: 2.0.0
+      database:
+        port: 3306
+    output_dests: GITHUB_OUTPUT
+
+- name: Use outputs
+  run: |
+    echo "App version: ${{ fromJSON(steps.yaml-config.outputs.results).app_version }}"
+    echo "Database port: ${{ fromJSON(steps.yaml-config.outputs.results).database_port }}"
+```
 
 ## Defaults and Settings Pattern
 
@@ -263,6 +290,45 @@ Results in:
     echo "API key: $CONFIG_API_KEY"
 ```
 
+### Output Destinations
+
+By default, variables are exported to `GITHUB_ENV` (environment variables). You can also export to `GITHUB_OUTPUT` (step outputs) or both:
+
+```yaml
+- name: Export to step outputs
+  id: config
+  uses: ./
+  with:
+    settings: |
+      version: 1.0.0
+      api_key: secret123
+    output_dests: GITHUB_OUTPUT
+
+- name: Use step outputs
+  run: |
+    echo "Version: ${{ fromJSON(steps.config.outputs.results).version }}"
+    echo "API Key: ${{ fromJSON(steps.config.outputs.results).api_key }}"
+```
+
+**Note**: When exporting to `GITHUB_OUTPUT`, all variables are available as a JSON object in the `results` output. Use `fromJSON(steps.<step-id>.outputs.results).<key>` to access individual values. The keys match the environment variable names (e.g., `app_version`, `database_port`).
+
+```yaml
+- name: Export to both destinations
+  id: config
+  uses: ./
+  with:
+    settings: |
+      version: 1.0.0
+      api_key: secret123
+    output_dests: GITHUB_ENV,GITHUB_OUTPUT
+
+- name: Use as environment variable
+  run: echo "Version: $version"
+
+- name: Use as step output
+  run: echo "Version: ${{ fromJSON(steps.config.outputs.results).version }}"
+```
+
 ## Local Testing
 
 You can test the action locally by running the Python script directly:
@@ -287,6 +353,11 @@ python src/entrypoint.py \
   --settings settings.yaml \
   --separator '.' \
   --prefix 'APP_'
+
+# With output destinations (note: locally this writes to stdout)
+python src/entrypoint.py \
+  --settings '{version: 1.0.0, api_key: secret123}' \
+  --output-dests 'GITHUB_ENV,GITHUB_OUTPUT'
 ```
 
 ## Behavior
@@ -297,7 +368,7 @@ python src/entrypoint.py \
 
 3. **Transformation**: Keys are transformed in order: prefix → suffix → case conversion.
 
-4. **Export**: Variables are exported to `GITHUB_ENV` (in GitHub Actions) or stdout (for local testing).
+4. **Export**: Variables are exported to the specified output destinations (`GITHUB_ENV` for environment variables, `GITHUB_OUTPUT` for step outputs, or both). Defaults to `GITHUB_ENV`. When running locally (outside GitHub Actions), output is written to stdout.
 
 5. **Preservation**: Existing environment variables are never overwritten. If a key already exists, it's skipped.
 

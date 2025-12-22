@@ -184,3 +184,61 @@ key2: value2
         content = mock_github_env.read_text()
         assert "key1=value1" in content
         assert "key2=value2" in content
+
+    def test_complete_workflow_github_output_only(self, mock_github_output):
+        """Test complete workflow exporting to GITHUB_OUTPUT only."""
+        yaml_content = """
+app:
+  name: myapp
+  version: 1.0.0
+database:
+  port: 5432
+"""
+        config = Config(settings=yaml_content, output_dests=["GITHUB_OUTPUT"])
+        process_and_export(config)  # No output_file, uses GITHUB_OUTPUT
+        content = mock_github_output.read_text()
+        assert "app_name=myapp" in content
+        assert "app_version=1.0.0" in content
+        assert "database_port=5432" in content
+
+    def test_complete_workflow_both_destinations(
+        self, mock_github_env, mock_github_output
+    ):
+        """Test complete workflow exporting to both GITHUB_ENV and GITHUB_OUTPUT."""
+        yaml_content = """
+api:
+  key: secret123
+  timeout: 30
+"""
+        config = Config(
+            settings=yaml_content,
+            output_dests=["GITHUB_ENV", "GITHUB_OUTPUT"],
+        )
+        process_and_export(config)  # No output_file, uses both destinations
+        env_content = mock_github_env.read_text()
+        output_content = mock_github_output.read_text()
+        # Both should contain the same values
+        assert "api_key=secret123" in env_content
+        assert "api_timeout=30" in env_content
+        assert "api_key=secret123" in output_content
+        assert "api_timeout=30" in output_content
+
+    def test_complete_workflow_output_dests_with_transformations(
+        self, mock_github_output
+    ):
+        """Test output_dests with key transformations."""
+        yaml_content = """
+database:
+  host: localhost
+  port: 5432
+"""
+        config = Config(
+            settings=yaml_content,
+            prefix="APP_",
+            uppercase=True,
+            output_dests=["GITHUB_OUTPUT"],
+        )
+        process_and_export(config)
+        content = mock_github_output.read_text()
+        assert "APP_DATABASE_HOST=localhost" in content
+        assert "APP_DATABASE_PORT=5432" in content

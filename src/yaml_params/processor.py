@@ -1,6 +1,6 @@
 """Main processing logic for YAML to environment variable conversion."""
 
-from typing import Optional, TextIO
+from typing import Any, Dict, Optional, TextIO
 
 from yaml_params.config import Config
 from yaml_params.export import export_env
@@ -9,13 +9,18 @@ from yaml_params.validation import validate_required_keys
 from yaml_params.yaml_loader import load_settings
 
 
-def process_and_export(config: Config, output_file: Optional[TextIO] = None) -> None:
+def process_and_export(
+    config: Config, output_file: Optional[TextIO] = None
+) -> Dict[str, Any]:
     """Process YAML sources and export to environment variables.
 
     Args:
         config: Configuration object with all processing options
         output_file: Optional file-like object to write to. If None, uses
             GITHUB_ENV file or stdout
+
+    Returns:
+        Dictionary of all transformed key-value pairs
 
     Raises:
         FileNotFoundError: If a file path doesn't exist
@@ -60,4 +65,12 @@ def process_and_export(config: Config, output_file: Optional[TextIO] = None) -> 
 
     # Export to environment
     for key, value in transformed_settings.items():
-        export_env(key, value, output_file=output_file)
+        export_env(
+            key,
+            value,
+            output_file=output_file,
+            output_dests=config.output_dests if output_file is None else None,
+        )
+
+    # Return the transformed settings for use in outputs
+    return transformed_settings

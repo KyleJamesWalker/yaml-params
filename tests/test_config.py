@@ -76,3 +76,36 @@ class TestConfig:
         """Test that required_keys can be set."""
         config = Config(defaults="test.yaml", required_keys=["KEY1", "KEY2", "KEY3"])
         assert config.required_keys == ["KEY1", "KEY2", "KEY3"]
+
+    def test_config_output_dests_default(self):
+        """Test that output_dests defaults to GITHUB_ENV."""
+        config = Config(defaults="test.yaml")
+        assert config.output_dests == ["GITHUB_ENV"]
+
+    def test_config_output_dests_custom(self):
+        """Test that output_dests can be set."""
+        config = Config(
+            defaults="test.yaml", output_dests=["GITHUB_ENV", "GITHUB_OUTPUT"]
+        )
+        assert config.output_dests == ["GITHUB_ENV", "GITHUB_OUTPUT"]
+
+    def test_config_validate_invalid_output_dest(self):
+        """Test that validation fails with invalid output destination."""
+        config = Config(
+            defaults="test.yaml", output_dests=["GITHUB_ENV", "INVALID_DEST"]
+        )
+        with pytest.raises(ValueError, match="Invalid output destinations"):
+            config.validate()
+
+    def test_config_validate_valid_output_dests(self):
+        """Test that validation passes with valid output destinations."""
+        config = Config(
+            defaults="test.yaml", output_dests=["GITHUB_ENV", "GITHUB_OUTPUT"]
+        )
+        config.validate()  # Should not raise
+
+    def test_config_validate_separator_too_long(self):
+        """Test that validation fails when separator is longer than one character."""
+        config = Config(defaults="test.yaml", separator="__")
+        with pytest.raises(ValueError, match="Separator must be a single character"):
+            config.validate()
