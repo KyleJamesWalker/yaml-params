@@ -173,3 +173,63 @@ class TestMain:
                 captured = capsys.readouterr()
                 assert "Error:" in captured.err
                 mock_exit.assert_called_once_with(1)
+
+    def test_main_github_output_writing(self, sample_yaml_string, mock_github_output):
+        """Test main function writes results to GITHUB_OUTPUT when specified."""
+        with patch(
+            "sys.argv",
+            [
+                "entrypoint.py",
+                "--settings",
+                sample_yaml_string,
+                "--output-dests",
+                "GITHUB_OUTPUT",
+            ],
+        ):
+            main()
+            content = mock_github_output.read_text()
+            # Should write results as JSON using delimiter format
+            assert "results<<" in content
+            # Should contain the transformed settings as JSON
+            assert "database_host" in content or '"database_host"' in content
+            assert "localhost" in content
+
+    def test_main_github_output_preserves_existing_env(
+        self, mock_github_output, monkeypatch
+    ):
+        """Test that preserved environment variables are included in GITHUB_OUTPUT results."""
+        # Set an existing environment variable
+        monkeypatch.setenv("database_host", "existing_host")
+        yaml_content = """
+database:
+  host: null
+  port: 3306
+"""
+        with patch(
+            "sys.argv",
+            [
+                "entrypoint.py",
+                "--settings",
+                yaml_content,
+                "--output-dests",
+                "GITHUB_OUTPUT",
+            ],
+        ):
+            main()
+            content = mock_github_output.read_text()
+            # Should write results as JSON using delimiter format
+            assert "results<<" in content
+            # Extract the JSON content
+            import json
+            import re
+
+            # Find the JSON content between the delimiter
+            match = re.search(
+                r"results<<[a-f0-9]+\n(.*?)\n[a-f0-9]+", content, re.DOTALL
+            )
+            assert match is not None
+            results_json = match.group(1)
+            results_dict = json.loads(results_json)
+            # Should contain the preserved environment variable value, not None
+            assert results_dict["database_host"] == "existing_host"
+            assert results_dict["database_port"] == "3306"

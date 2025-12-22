@@ -127,7 +127,12 @@ def main() -> None:
             if github_output:
                 # Convert all values to strings for JSON serialization
                 # (JSON requires string keys and values)
-                results_dict = {k: str(v) for k, v in transformed_settings.items()}
+                # Use environment variable value if it exists (preserve_existing behavior),
+                # otherwise use the YAML value
+                results_dict = {
+                    k: str(os.environ.get(k, v))
+                    for k, v in transformed_settings.items()
+                }
                 results_json = json.dumps(results_dict)
                 # Write to GITHUB_OUTPUT using delimiter format for multiline safety
                 import secrets
