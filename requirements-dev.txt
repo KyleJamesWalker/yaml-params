@@ -1,4 +1,4 @@
 # Development dependencies
-pytest>=9.0.2
+pytest>=9.1.0
 pytest-cov>=7.0.0
 pre-commit>=4.5.1
